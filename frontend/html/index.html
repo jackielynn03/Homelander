@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vinhouse — Real Estate</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="../script/api.js"></script>
+  <script src="../script/ui.js"></script>
+  <style>
+    /* Custom Background specifically for the Home Page */
+    .global-bg { background: url('Gemini_Generated_Image_l3bv1el3bv1el3bv.png') no-repeat center center !important; background-size: cover !important; }
+    
+    /* Hero & Search */
+    .hero-wrapper { width: 100%; min-height: 55vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 4rem 1rem; }
+    .hero-content h1 { font-size: 3.5rem; font-weight: 800; margin-bottom: 1rem; line-height: 1.2; text-shadow: 0 4px 20px rgba(0,0,0,0.8); }
+    .hero-content p { font-size: 1.25rem; color: #e2e2e2; margin-bottom: 2.5rem; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+    
+    .search-box { display: flex; width: 100%; max-width: 680px; margin: 0 auto; background: rgba(20, 20, 30, 0.65); backdrop-filter: blur(16px); border: 1px solid var(--border); border-radius: 50px; padding: 0.4rem; transition: 0.3s; }
+    .search-icon-wrapper { display: flex; align-items: center; justify-content: center; padding: 0 1rem 0 1.2rem; color: var(--text-secondary); font-size: 1.4rem; }
+    .search-box input { flex: 1; border: none; background: transparent; font-size: 1.1rem; color: var(--text-primary); outline: none; }
+    .search-box button { background: linear-gradient(135deg, var(--accent), #685cf2); color: #fff; border: none; border-radius: 40px; padding: 0.8rem 2.2rem; font-weight: 700; cursor: pointer; }
+    
+    .bookmark-btn { position: absolute; bottom: 1.2rem; right: 1.2rem; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; color: var(--text-primary); cursor: pointer; font-size: 20px; transition: 0.2s; backdrop-filter: blur(4px); }
+  
+    /* ==========================================
+       FILTER PANEL & PAGINATION STYLES
+    ========================================== */
+    .filter-panel { background: rgba(20, 20, 30, 0.65); backdrop-filter: blur(16px); border: 1px solid var(--border); border-radius: 20px; padding: 1.5rem; margin-bottom: 2.5rem; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+    .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+    .filter-group { display: flex; flex-direction: column; gap: 6px; }
+    .filter-group label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary); }
+    .filter-group select, .filter-group input { width: 100%; padding: 12px 14px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 10px; color: #fff; font-size: 14px; outline: none; transition: 0.2s; font-family: inherit; }
+    .filter-group select option { background: #1c1c28; color: #fff; }
+    .filter-group select:focus, .filter-group input:focus { border-color: var(--accent); background: rgba(139, 128, 249, 0.1); }
+    
+    .filter-actions { display: flex; gap: 12px; justify-content: flex-end; border-top: 1px solid var(--border); padding-top: 1.2rem; margin-top: 0.5rem; }
+    .btn-outline { padding: 10px 20px; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; background: transparent; border: 1px solid var(--border); color: var(--text-secondary); transition: 0.2s; }
+    .btn-outline:hover { color: #fff; background: rgba(255,255,255,0.1); }
+    .btn-apply { padding: 10px 24px; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; background: var(--accent); border: none; color: #fff; transition: 0.2s; box-shadow: 0 4px 15px rgba(139, 128, 249, 0.3); }
+    .btn-apply:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(139, 128, 249, 0.5); }
+
+    .pagination { display: flex; justify-content: center; gap: 8px; margin-top: 3rem; flex-wrap: wrap; }
+    .page-btn { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; background: rgba(0,0,0,0.4); border: 1px solid var(--border); color: var(--text-secondary); transition: 0.2s; }
+    .page-btn:hover { border-color: var(--accent); color: #fff; }
+    .page-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 4px 15px rgba(139, 128, 249, 0.4); }
+  </style>
+</head>
+<body>
+  <div class="global-bg"></div><div class="global-overlay"></div>
+
+  <header class="navbar">
+    <a href="index.html" class="brand"><div class="brand-icon"><i class="ti ti-home-heart"></i></div><div class="brand-name">Vinhouse</div></a>
+    <div class="user-menu">
+      <img src="https://ui-avatars.com/api/?name=User&background=534AB7&color=fff" class="avatar-btn" id="navbar-avatar" onclick="toggleDropdown()">
+      <div class="dropdown" id="userDropdown">
+        <a href="profile.html"><i class="ti ti-user"></i> Profile</a>
+        <a href="moderation.html" id="admin-mod-link" style="display: none;"><i class="ti ti-shield-lock"></i> Content moderation</a>
+        <a href="upload.html"><i class="ti ti-square-rounded-arrow-up"></i> Upload a new post</a>
+        <a href="manage.html"><i class="ti ti-file-invoice"></i> Manage your post</a>
+        <a href="saved.html"><i class="ti ti-bookmark"></i> Saved post</a>
+        <a href="#" class="logout-btn" onclick="handleLogout()"><i class="ti ti-logout"></i> Logout</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="hero-wrapper">
+    <main class="hero-content">
+      <h1>Find your perfect space, face-to-face.</h1>
+      <p>Connect directly with property owners and renters in your area. No middleman fees, just direct communication.</p>
+      <div class="search-box">
+        <div class="search-icon-wrapper"><i class="ti ti-search"></i></div>
+        <input type="text" id="search-input" placeholder="Search by city, district, ward, or title..." onkeyup="if(event.key === 'Enter') applyFilters()" />
+        <button onclick="applyFilters()">Search</button>
+      </div>
+    </main>
+  </div>
+
+  <div class="content-wrapper" id="listings-section" style="padding: 3rem 1.5rem; max-width: 1200px; margin: 0 auto; width: 100%;">
+    
+    <div class="filter-panel">
+      <div class="filter-grid">
+        <div class="filter-group">
+          <label>Listing Type</label>
+          <select id="f-listing-type">
+            <option value="">Any Intent</option>
+            <option value="sale">For Sale</option>
+            <option value="rent">For Rent</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Property Type</label>
+          <select id="f-prop-type">
+            <option value="">Any Type</option>
+            <option value="house">House</option>
+            <option value="apartment">Apartment</option>
+            <option value="commercial">Commercial</option>
+            <option value="land">Land</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Location (City)</label>
+          <select id="f-city">
+            <option value="">All Cities</option>
+            </select>
+        </div>
+        <div class="filter-group">
+          <label>Bedrooms</label>
+          <select id="f-beds">
+            <option value="">Any</option>
+            <option value="1">1+ Beds</option>
+            <option value="2">2+ Beds</option>
+            <option value="3">3+ Beds</option>
+            <option value="4">4+ Beds</option>
+            <option value="5">5+ Beds</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Min Price</label>
+          <input type="number" id="f-min-price" placeholder="No Min" min="0">
+        </div>
+        <div class="filter-group">
+          <label>Max Price</label>
+          <input type="number" id="f-max-price" placeholder="No Max" min="0">
+        </div>
+      </div>
+      <div class="filter-actions">
+        <button class="btn-outline" onclick="resetFilters()">Clear Filters</button>
+        <button class="btn-apply" onclick="applyFilters()">Apply Filters</button>
+      </div>
+    </div>
+
+    <h2 style="margin-bottom: 1.5rem; font-size: 24px;">Property Listings</h2>
+    <div id="listings-container"><div class="empty-state"><i class="ti ti-loader ti-spin"></i><p>Loading properties...</p></div></div>
+    
+    <div id="pagination" class="pagination"></div>
+  </div>
+
+  <div id="propertyModal" class="modal">
+    <div class="modal-content">
+      <button class="modal-close-btn" onclick="closePropertyModal()"><i class="ti ti-x"></i></button>
+      <h2 id="modal-title" class="modal-title"></h2>
+      <div id="modal-main-image" class="modal-main-image"></div>
+      <div id="modal-additional-images" class="modal-gallery"></div>
+      <div class="modal-section">
+        <h3>Property Description</h3>
+        <p id="modal-description"></p>
+      </div>
+      <div class="property-specs" id="modal-specs"></div>
+    </div>
+  </div>
+  <div id="lightbox" onclick="closeLightbox()"><button class="lightbox-close">&times;</button><img id="lightbox-img" src=""></div>
+
+  <script>
+    const userId = localStorage.getItem('userId');
+    let globalProperties = []; 
+    let filteredProperties = [];
+    let userSavedIds = [];     
+
+    // Pagination State
+    let currentPage = 1;
+    const itemsPerPage = 6; // Show 6 properties per page
+
+    function showSkeletonGrid(containerId, count = 6) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = '<div class="listings-grid">' + 
+            Array(count).fill(`
+                <div class="skeleton-card">
+                    <div class="skeleton skeleton-img"></div>
+                    <div class="skeleton skeleton-text medium"></div>
+                    <div class="skeleton skeleton-text"></div>
+                    <div class="skeleton skeleton-text short"></div>
+                    <div class="skeleton skeleton-btn"></div>
+                </div>
+            `).join('') + '</div>';
+    }
+    
+    document.addEventListener('DOMContentLoaded', () => {
+      if (localStorage.getItem('userRole') === 'admin') document.getElementById('admin-mod-link').style.display = 'flex';
+      
+      if (userId) {
+        apiFetch(`${API_BASE}/api/users/${userId}`)
+          .then(res => res.ok ? res.json() : null)
+          .then(data => {
+            if(!data) return;
+            document.getElementById('navbar-avatar').src = data.avatar ? `${API_BASE}${data.avatar}` : `https://ui-avatars.com/api/?name=${data.username}&background=534AB7&color=fff`;
+          });
+      }
+      loadApprovedProperties();
+    });
+
+    async function loadApprovedProperties() {
+      const container = document.getElementById('listings-container');
+      
+      // 1. Show Skeleton UI immediately
+      showSkeletonGrid('listings-container', 6);
+      
+      try {
+        const propsRes = await fetch(`${API_BASE}/api/properties/approved`);
+        if (!propsRes.ok) throw new Error("Failed to fetch properties");
+        
+        globalProperties = await propsRes.json();
+        filteredProperties = [...globalProperties]; 
+
+        if (localStorage.getItem('userId')) {
+            const savedRes = await apiFetch(`${API_BASE}/api/saved/ids/${localStorage.getItem('userId')}`);
+            if(savedRes.ok) userSavedIds = await savedRes.json();
+        }
+
+        populateCityFilter();
+        renderPage(); 
+      } catch (error) {
+        console.error("Loading Error:", error);
+        container.innerHTML = '<div class="empty-state"><h3>Connection Error</h3><p>Ensure backend is running.</p></div>';
+      }
+    }
+
+    // --- FILTER LOGIC ---
+    function populateCityFilter() {
+        const citySelect = document.getElementById('f-city');
+        // Extract unique cities, remove nulls/blanks, and sort alphabetically
+        const uniqueCities = [...new Set(globalProperties.map(p => p.city).filter(Boolean))].sort();
+        uniqueCities.forEach(city => {
+            const opt = document.createElement('option');
+            opt.value = city;
+            opt.textContent = city;
+            citySelect.appendChild(opt);
+        });
+    }
+
+    function removeAccents(str) { return str ? str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() : ''; }
+
+    function resetFilters() {
+        document.getElementById('search-input').value = '';
+        document.getElementById('f-listing-type').value = '';
+        document.getElementById('f-prop-type').value = '';
+        document.getElementById('f-city').value = '';
+        document.getElementById('f-beds').value = '';
+        document.getElementById('f-min-price').value = '';
+        document.getElementById('f-max-price').value = '';
+        applyFilters();
+    }
+
+    function applyFilters() {
+        const q = removeAccents(document.getElementById('search-input').value.trim());
+        const listType = document.getElementById('f-listing-type').value;
+        const propType = document.getElementById('f-prop-type').value;
+        const city = document.getElementById('f-city').value;
+        const beds = parseInt(document.getElementById('f-beds').value);
+        const minPrice = parseFloat(document.getElementById('f-min-price').value);
+        const maxPrice = parseFloat(document.getElementById('f-max-price').value);
+
+        filteredProperties = globalProperties.filter(p => {
+            // 1. Text Search (Matches title, address, ward, district, city)
+            if (q) {
+                const searchStr = removeAccents(`${p.city} ${p.district_county} ${p.ward_commune} ${p.title} ${p.address}`);
+                if (!searchStr.includes(q)) return false;
+            }
+            // 2. Dropdown Matchers
+            if (listType && p.listing_type !== listType) return false;
+            if (propType && p.property_type !== propType) return false;
+            if (city && p.city !== city) return false;
+            
+            // 3. Minimum Bedroom Matcher
+            if (!isNaN(beds) && (parseInt(p.bedrooms) || 0) < beds) return false;
+
+            // 4. Price Ranges
+            const pPrice = parseFloat(p.price);
+            if (!isNaN(minPrice) && pPrice < minPrice) return false;
+            if (!isNaN(maxPrice) && pPrice > maxPrice) return false;
+
+            return true;
+        });
+
+        currentPage = 1; // Reset to page 1 after a new search/filter
+        renderPage();
+        document.getElementById('listings-section').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // --- PAGINATION LOGIC ---
+    function renderPage() {
+        const startIdx = (currentPage - 1) * itemsPerPage;
+        const endIdx = startIdx + itemsPerPage;
+        const propertiesToDisplay = filteredProperties.slice(startIdx, endIdx);
+
+        renderProperties(propertiesToDisplay);
+        renderPaginationControls();
+    }
+
+    function changePage(newPage) {
+        currentPage = newPage;
+        renderPage();
+        document.getElementById('listings-section').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function renderPaginationControls() {
+        const paginationContainer = document.getElementById('pagination');
+        const totalPages = Math.ceil(filteredProperties.length / itemsPerPage);
+
+        paginationContainer.innerHTML = '';
+
+        if (totalPages <= 1) return; // Hide pagination if only 1 page exists
+
+        // Prev Button
+        if (currentPage > 1) {
+            const prevBtn = document.createElement('button');
+            prevBtn.className = 'page-btn';
+            prevBtn.innerHTML = '<i class="ti ti-chevron-left"></i>';
+            prevBtn.onclick = () => changePage(currentPage - 1);
+            paginationContainer.appendChild(prevBtn);
+        }
+
+        // Page Numbers
+        for (let i = 1; i <= totalPages; i++) {
+            // Logic to show limited numbers (e.g. 1, 2, 3 ... 10)
+            if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
+                const btn = document.createElement('button');
+                btn.className = `page-btn ${i === currentPage ? 'active' : ''}`;
+                btn.textContent = i;
+                btn.onclick = () => changePage(i);
+                paginationContainer.appendChild(btn);
+            } else if (i === currentPage - 2 || i === currentPage + 2) {
+                const ellipsis = document.createElement('span');
+                ellipsis.style.color = 'var(--text-secondary)';
+                ellipsis.style.padding = '8px';
+                ellipsis.textContent = '...';
+                paginationContainer.appendChild(ellipsis);
+            }
+        }
+
+        // Next Button
+        if (currentPage < totalPages) {
+            const nextBtn = document.createElement('button');
+            nextBtn.className = 'page-btn';
+            nextBtn.innerHTML = '<i class="ti ti-chevron-right"></i>';
+            nextBtn.onclick = () => changePage(currentPage + 1);
+            paginationContainer.appendChild(nextBtn);
+        }
+    }
+
+    // --- RENDERING & SAVING LOGIC ---
+    function renderProperties(props) {
+      const container = document.getElementById('listings-container');
+      
+      if (props.length === 0) {
+        container.innerHTML = `<div class="empty-state"><i class="ti ti-search-off"></i><h3>No results found</h3><p>Try adjusting your filters.</p></div>`;
+        return;
+      }
+      
+      container.innerHTML = '<div class="listings-grid" id="listings-grid"></div>';
+      const grid = document.getElementById('listings-grid');
+
+      props.forEach(prop => {
+        const imageUrl = prop.main_image ? `${API_BASE}${prop.main_image}` : 'https://placehold.co/600x400?text=IMAGE';
+        const detailsArr = [prop.ward_commune, prop.district_county, prop.city].filter(Boolean);
+        const detailsStr = detailsArr.join(', ');
+
+        const isSaved = userSavedIds.includes(prop.id);
+        const iconClass = isSaved ? 'ti-bookmark-filled' : 'ti-bookmark';
+        const btnStyle = isSaved ? 'color: var(--accent); background: var(--accent-bg); border-color: var(--accent);' : 'color: var(--text-primary);';
+
+        const card = document.createElement('div');
+        card.className = 'listing-card';
+        card.onclick = () => openPropertyModal(prop.id);
+        card.innerHTML = `
+          <img class="listing-card-img" alt="Property Image">
+          <div class="listing-card-body">
+            <div class="listing-card-title"></div>
+            <div class="listing-card-row"><i class="ti ti-map-pin"></i><span class="loc-details"></span></div>
+            <div class="listing-card-row"><i class="ti ti-cash"></i><span class="price-val" style="color:#10b981; font-weight:800;"></span></div>
+            <button class="bookmark-btn">
+              <i></i>
+            </button>
+          </div>
+        `;
+        card.querySelector('.listing-card-img').src = imageUrl;
+        card.querySelector('.listing-card-title').textContent = prop.title;
+        card.querySelector('.loc-details').textContent = detailsStr;
+        card.querySelector('.price-val').textContent = prop.price;
+        
+        const btn = card.querySelector('.bookmark-btn');
+        btn.style.cssText = btnStyle;
+        btn.onclick = (e) => toggleSave(e, btn, prop.id);
+        btn.querySelector('i').className = `ti ${iconClass}`;
+
+        grid.appendChild(card);
+      });
+    }
+
+    async function toggleSave(event, btn, propertyId) {
+      event.stopPropagation(); 
+      if (!localStorage.getItem('userId')) { alert("Please sign in to save properties!"); window.location.href = 'login.html'; return; }
+      
+      const icon = btn.querySelector('i');
+      const isSaved = icon.classList.contains('ti-bookmark-filled');
+      
+      if (isSaved) {
+        icon.classList.replace('ti-bookmark-filled', 'ti-bookmark');
+        btn.style.cssText = 'color: var(--text-primary); background: rgba(0,0,0,0.3);';
+        userSavedIds = userSavedIds.filter(id => id !== propertyId); // Update local state
+      } else {
+        icon.classList.replace('ti-bookmark', 'ti-bookmark-filled');
+        btn.style.cssText = 'color: var(--accent); background: var(--accent-bg); border-color: var(--accent);';
+        userSavedIds.push(propertyId); // Update local state
+      }
+      try {
+        await apiFetch(`${API_BASE}/api/saved`, {
+          method: isSaved ? 'DELETE' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ property_id: propertyId })
+        });
+      } catch (error) { console.error(error); }
+    }
+
+    function openPropertyModal(id) {
+      const prop = globalProperties.find(p => p.id === id);
+      if(!prop) return;
+
+      document.getElementById('modal-title').textContent = prop.title;
+      const mainImgSrc = prop.main_image ? `${API_BASE}${prop.main_image}` : 'https://placehold.co/800x400?text=No+Image';
+      
+      const mainImgContainer = document.getElementById('modal-main-image');
+      mainImgContainer.innerHTML = '';
+      const mImgEl = document.createElement('img');
+      mImgEl.src = mainImgSrc;
+      mImgEl.onclick = () => openLightbox(mainImgSrc);
+      mainImgContainer.appendChild(mImgEl);
+
+      const galleryContainer = document.getElementById('modal-additional-images');
+      galleryContainer.innerHTML = '';
+      if(prop.additional_images) {
+        try { JSON.parse(prop.additional_images).forEach(img => { 
+          const imgSrc = `${API_BASE}${img}`; 
+          const gImgEl = document.createElement('img');
+          gImgEl.src = imgSrc;
+          gImgEl.onclick = () => openLightbox(imgSrc);
+          galleryContainer.appendChild(gImgEl);
+        }); } catch(e) {}
+      }
+      
+      document.getElementById('modal-description').textContent = prop.description || 'No description provided.';
+      const addr = [prop.address, prop.street, prop.ward_commune, prop.district_county, prop.city].filter(Boolean).join(', ');
+      
+      document.getElementById('modal-specs').innerHTML = `
+        <div class="spec-item spec-address"><i class="ti ti-map-pin"></i><div><div class="spec-label">Address</div><div class="spec-value" id="spec-addr"></div></div></div>
+        <div class="spec-item"><i class="ti ti-bed"></i><div class="spec-label">Bedrooms</div><div class="spec-value" id="spec-bed"></div></div>
+        <div class="spec-item"><i class="ti ti-bath"></i><div class="spec-label">Bathrooms</div><div class="spec-value" id="spec-bath"></div></div>
+        <div class="spec-item"><i class="ti ti-cash"></i><div class="spec-label">Price</div><div class="spec-value spec-price" id="spec-price"></div></div>
+        <div class="spec-item"><i class="ti ti-home"></i><div class="spec-label">Land Area</div><div class="spec-value" id="spec-area"></div></div>
+        <div class="spec-item"><i class="ti ti-phone"></i><div class="spec-label">Contact</div><div class="spec-value" id="spec-phone"></div></div>
+      `;
+      document.getElementById('spec-addr').textContent = addr;
+      document.getElementById('spec-bed').textContent = prop.bedrooms || 'N/A';
+      document.getElementById('spec-bath').textContent = prop.bathrooms || 'N/A';
+      document.getElementById('spec-price').textContent = prop.price;
+      document.getElementById('spec-area').textContent = prop.square_meters ? `${prop.square_meters} m²` : 'N/A';
+      document.getElementById('spec-phone').textContent = prop.phone_number || 'N/A';
+
+      document.getElementById('propertyModal').style.display = 'block'; 
+      document.body.style.overflow = 'hidden'; 
+    }
+
+    function closePropertyModal() { 
+      document.getElementById('propertyModal').style.display = 'none'; 
+      document.body.style.overflow = 'auto'; 
+    }
+  </script>
+</body>
+</html>

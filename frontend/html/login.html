@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexus Portal — Sign in</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="../script/api.js"></script>
+  <style>
+    /* Layout-specific styles for Auth cards */
+    .brand { background: rgba(0, 0, 0, 0.25); padding: 2rem 2rem 1.75rem; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--border); }
+    .brand-icon { width: 42px; height: 42px; background: linear-gradient(135deg, var(--accent), #534AB7); border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 4px 15px rgba(139, 128, 249, 0.4); }
+    .brand-icon i { color: #fff; font-size: 22px; }
+    .brand-name { color: #fff; font-size: 19px; font-weight: 700; letter-spacing: 0.5px; }
+    .brand-sub { color: var(--text-tertiary); font-size: 13px; margin-top: 2px; }
+
+    .tabs { display: flex; background: rgba(0, 0, 0, 0.1); border-bottom: 1px solid var(--border); }
+    .tab { flex: 1; padding: 14px; font-size: 14px; font-weight: 600; color: var(--text-secondary); cursor: pointer; text-align: center; border: none; background: none; border-bottom: 2px solid transparent; transition: all 0.2s ease; text-decoration: none; }
+    .tab.active { color: var(--accent); border-bottom: 2px solid var(--accent); background: rgba(255, 255, 255, 0.03); }
+    .tab:hover:not(.active) { color: var(--text-primary); background: rgba(255, 255, 255, 0.05); }
+
+    .form-body { padding: 2rem; }
+    .form-title { font-size: 20px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
+    .form-sub { font-size: 14px; color: var(--text-secondary); margin-bottom: 1.75rem; }
+
+    .input-wrap { position: relative; }
+    .input-wrap input { padding-right: 44px; }
+    .toggle-pw { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-tertiary); padding: 0; display: flex; align-items: center; transition: color 0.2s; }
+    .toggle-pw:hover { color: var(--text-primary); }
+    .toggle-pw i { font-size: 18px; }
+
+    .divider { display: flex; align-items: center; gap: 12px; margin: 1.5rem 0 1rem; }
+    .divider span { font-size: 12px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 1px; }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    
+    .switch-link { text-align: center; font-size: 14px; color: var(--text-secondary); }
+    .switch-link a { color: var(--accent); text-decoration: none; font-weight: 600; transition: 0.2s; }
+    .switch-link a:hover { color: var(--accent-hover); text-decoration: underline; }
+
+    .error-msg { font-size: 12px; color: var(--text-danger); margin-top: 6px; display: none; align-items: center; gap: 4px; }
+    .field.error input { border-color: var(--border-danger); background: rgba(226, 75, 74, 0.05); }
+    .field.error .error-msg { display: flex; }
+  </style>
+</head>
+<body>
+
+  <div class="global-bg"></div>
+  <div class="global-overlay"></div>
+
+  <div class="card card-auth">
+    <div class="brand">
+      <div class="brand-icon"><i class="ti ti-shield-lock"></i></div>
+      <div>
+        <div class="brand-name">Nexus Portal</div>
+        <div class="brand-sub">Secure access management</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <a href="login.html" class="tab active">Sign in</a>
+      <a href="register.html" class="tab">Create account</a>
+    </div>
+
+    <div class="form-body">
+      <div class="form-title">Welcome back</div>
+      <div class="form-sub">Sign in to continue to your dashboard.</div>
+
+      <div class="field" id="f-login-user">
+        <label>Username</label>
+        <input type="text" id="login-user" placeholder="Enter your username" />
+        <div class="error-msg"><i class="ti ti-alert-circle"></i> Username is required.</div>
+      </div>
+
+      <div class="field" id="f-login-pw">
+        <label>Password</label>
+        <div class="input-wrap">
+          <input type="password" id="login-pw" placeholder="Enter your password" />
+          <button class="toggle-pw" onclick="togglePw('login-pw', this)"><i class="ti ti-eye"></i></button>
+        </div>
+        <div class="error-msg"><i class="ti ti-alert-circle"></i> Password is required.</div>
+      </div>
+
+      <button class="btn-primary" id="login-btn" onclick="handleLogin()">
+        Sign in <i class="ti ti-arrow-right"></i>
+      </button>
+
+      <div class="divider"><span>no account?</span></div>
+      <div class="switch-link"><a href="register.html">Create one in seconds</a></div>
+    </div>
+  </div>
+
+  <script>
+    function setError(fieldId, hasError) {
+      const el = document.getElementById(fieldId);
+      if (el) el.classList.toggle('error', hasError);
+    }
+
+    function togglePw(id, btn) {
+      const inp = document.getElementById(id);
+      const showing = inp.type === 'text';
+      inp.type = showing ? 'password' : 'text';
+      btn.querySelector('i').className = showing ? 'ti ti-eye' : 'ti ti-eye-off';
+    }
+
+    async function handleLogin() {
+      const usernameInput = document.getElementById('login-user').value.trim();
+      const pwInput = document.getElementById('login-pw').value;
+      const btn = document.getElementById('login-btn');
+
+      let valid = true;
+      setError('f-login-user', !usernameInput);
+      if (!usernameInput) valid = false;
+      setError('f-login-pw', !pwInput);
+      if (!pwInput) valid = false;
+
+      if (!valid) return;
+
+      btn.innerHTML = '<i class="ti ti-loader ti-spin"></i> Authenticating...';
+      btn.disabled = true;
+
+      try {
+        const response = await fetch(`${API_BASE}/api/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include', 
+          body: JSON.stringify({
+            username: usernameInput,
+            password: pwInput
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          alert("Login failed: " + (data.error || 'Invalid credentials.'));
+          btn.innerHTML = 'Sign in <i class="ti ti-arrow-right"></i>';
+          btn.disabled = false;
+          return;
+        }
+
+        localStorage.setItem('userId', data.user.id);
+        localStorage.setItem('userRole', data.user.role);
+
+        window.location.href = 'index.html';
+
+      } catch (error) {
+        alert('Could not connect to the server. Ensure the Node backend is running.');
+        btn.innerHTML = 'Sign in <i class="ti ti-arrow-right"></i>';
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Manage Posts — Vinhouse</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="../script/api.js"></script>
+  <script src="../script/ui.js"></script>
+  <style>
+    /* Layout-specific styles for Manage page */
+    .header { display: flex; align-items: center; justify-content: space-between; margin: 0 auto 2.5rem; max-width: 1200px; border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; position: relative; z-index: 1; }
+    .header h1 { font-size: 28px; font-weight: 800; display: flex; align-items: center; gap: 12px; color: var(--accent); text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+    .btn-back { text-decoration: none; color: var(--text-secondary); font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; transition: 0.2s; }
+    .btn-back:hover { color: var(--text-primary); transform: translateX(-4px); }
+
+    .status-badge { display: inline-block; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 800; text-transform: uppercase; margin-top: 5px; width: fit-content; }
+    .status-pending { background: rgba(239, 159, 39, 0.2); color: #EF9F27; border: 1px solid rgba(239, 159, 39, 0.5); }
+    .status-approved { background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.5); }
+    .status-rejected { background: rgba(226, 75, 74, 0.2); color: #e24b4a; border: 1px solid rgba(226, 75, 74, 0.5); }
+
+    .post-actions { display: flex; gap: 10px; margin-top: 15px; border-top: 1px solid var(--border); padding-top: 15px; }
+    .btn-action { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.3); color: var(--text-primary); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; transition: 0.2s; backdrop-filter: blur(4px); }
+    .btn-action:hover { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
+    .btn-delete:hover { background: rgba(226,75,74,0.15); color: #e24b4a; border-color: #e24b4a; }
+
+    .form-row { display: flex; gap: 1rem; margin-bottom: 1rem; }
+    .btn-save { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--accent), #685cf2); color: white; border: none; border-radius: var(--radius-md); font-weight: 800; font-size: 16px; cursor: pointer; margin-top: 1rem; transition: 0.2s; box-shadow: 0 6px 15px rgba(139, 128, 249, 0.3); }
+    .btn-save:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(139, 128, 249, 0.5); }
+  </style>
+</head>
+<body style="padding: 2rem 1rem;">
+  <div class="global-bg"></div>
+  <div class="global-overlay"></div>
+
+  <div class="header">
+    <h1><i class="ti ti-file-invoice"></i> Manage Your Posts</h1>
+    <a href="index.html" class="btn-back"><i class="ti ti-arrow-left"></i> Back to Dashboard</a>
+  </div>
+
+  <div id="posts-container" class="listings-grid" style="max-width: 1200px; margin: 0 auto;">
+    <div class="empty-state">
+      <i class="ti ti-loader ti-spin"></i>
+      <p>Loading your properties...</p>
+    </div>
+  </div>
+
+  <div id="viewModal" class="modal">
+    <div class="modal-content">
+      <button class="modal-close-btn" onclick="closeModals()"><i class="ti ti-x"></i></button>
+      <h2 id="view-title" class="modal-title"></h2>
+      <div id="view-main-image" class="modal-main-image"></div>
+      <div id="view-additional-images" class="modal-gallery"></div>
+      <div class="modal-section">
+        <h3>Property Description</h3>
+        <p id="view-description"></p>
+      </div>
+      <div class="property-specs" id="view-specs"></div>
+    </div>
+  </div>
+
+  <div id="editModal" class="modal">
+    <div class="modal-content" style="max-width: 600px;">
+      <button class="modal-close-btn" onclick="closeModals()"><i class="ti ti-x"></i></button>
+      <h2 class="modal-title" style="font-size:24px;">Edit Property Details</h2>
+      <form id="editForm">
+        <input type="hidden" id="edit-id">
+        <div class="field"><label>Title</label><input type="text" id="edit-title" required></div>
+        <div class="form-row">
+          <div class="field"><label>Property Type</label>
+            <select id="edit-property-type" required>
+              <option value="house">House</option>
+              <option value="apartment">Apartment</option>
+              <option value="commercial">Commercial</option>
+              <option value="land">Land</option>
+            </select>
+          </div>
+          <div class="field"><label>Price</label><input type="text" id="edit-price" required></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>Bedrooms</label><input type="number" id="edit-bed"></div>
+          <div class="field"><label>Bathrooms</label><input type="number" id="edit-bath"></div>
+          <div class="field"><label>Sq Meters</label><input type="number" id="edit-sq"></div>
+        </div>
+        <div class="field"><label>Full Address</label><input type="text" id="edit-address" required></div>
+        <div class="form-row">
+          <div class="field"><label>City/Province</label><input type="text" id="edit-city" required></div>
+          <div class="field"><label>District/County</label><input type="text" id="edit-district" required></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>Ward/Commune</label><input type="text" id="edit-ward" required></div>
+          <div class="field"><label>Street</label><input type="text" id="edit-street"></div>
+        </div>
+        <div class="field"><label>Description</label><textarea id="edit-description" required></textarea></div>
+        <button type="submit" class="btn-save"><i class="ti ti-device-floppy"></i> Save Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="lightbox" onclick="closeLightbox()"><button class="lightbox-close">&times;</button><img id="lightbox-img" src=""></div>
+
+  <script>
+    const userId = localStorage.getItem('userId');
+    let propertiesData = []; 
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!userId) { window.location.href = 'login.html'; return; }
+      loadMyProperties();
+    });
+
+    async function loadMyProperties() {
+      const container = document.getElementById('posts-container');
+      try {
+        const response = await apiFetch(`${API_BASE}/api/properties/user/${userId}`);
+        if (!response.ok) return;
+        propertiesData = await response.json();
+
+        if (propertiesData.length === 0) return container.innerHTML = `<div class="empty-state"><i class="ti ti-home-off"></i><p>You haven't uploaded any properties yet.</p></div>`;
+
+        container.innerHTML = ''; 
+        propertiesData.forEach(prop => {
+          const card = document.createElement('div'); card.className = 'listing-card'; card.onclick = () => openViewModal(prop.id);
+          card.innerHTML = `
+            <img class="listing-card-img" alt="Property Image">
+            <div class="listing-card-body">
+              <div class="listing-card-title"></div>
+              <div class="listing-card-row"><i class="ti ti-map-pin"></i><span class="loc-details"></span></div>
+              <div class="listing-card-row"><i class="ti ti-cash"></i><span class="price-val" style="color:#10b981; font-weight:800;"></span></div>
+              <div class="status-badge"></div>
+              <div class="post-actions">
+                <button class="btn-action btn-edit"><i class="ti ti-edit"></i> Edit</button>
+                <button class="btn-action btn-delete"><i class="ti ti-trash"></i> Delete</button>
+              </div>
+            </div>
+          `;
+          card.querySelector('.listing-card-img').src = prop.main_image ? `${API_BASE}${prop.main_image}` : 'https://placehold.co/600x400?text=IMAGE';
+          card.querySelector('.listing-card-title').textContent = prop.title;
+          card.querySelector('.loc-details').textContent = [prop.ward_commune, prop.district_county, prop.city].filter(Boolean).join(', ');
+          card.querySelector('.price-val').textContent = prop.price;
+          const statusBadge = card.querySelector('.status-badge');
+          statusBadge.textContent = prop.status; statusBadge.classList.add(`status-${prop.status}`);
+          card.querySelector('.btn-edit').onclick = (e) => openEditModal(e, prop.id);
+          card.querySelector('.btn-delete').onclick = (e) => deleteProperty(e, prop.id);
+          container.appendChild(card);
+        });
+      } catch (error) { container.innerHTML = `<div class="empty-state">Error connecting to server.</div>`; }
+    }
+
+    function openViewModal(id) {
+      const prop = propertiesData.find(p => p.id === id); if(!prop) return;
+      document.getElementById('view-title').textContent = prop.title;
+      
+      const mainImgSrc = prop.main_image ? `${API_BASE}${prop.main_image}` : 'https://placehold.co/800x400?text=No+Image';
+      const mainImgContainer = document.getElementById('view-main-image'); mainImgContainer.innerHTML = '';
+      const mImgEl = document.createElement('img'); mImgEl.src = mainImgSrc; mImgEl.onclick = () => openLightbox(mainImgSrc); mainImgContainer.appendChild(mImgEl);
+
+      const galleryContainer = document.getElementById('view-additional-images'); galleryContainer.innerHTML = '';
+      if(prop.additional_images) {
+        try { JSON.parse(prop.additional_images).forEach(img => { 
+          const imgSrc = `${API_BASE}${img}`; const gImgEl = document.createElement('img'); gImgEl.src = imgSrc; gImgEl.onclick = () => openLightbox(imgSrc); galleryContainer.appendChild(gImgEl);
+        }); } catch(e) {}
+      }
+      
+      document.getElementById('view-description').textContent = prop.description || 'No description provided.';
+      document.getElementById('view-specs').innerHTML = `
+        <div class="spec-item spec-address"><i class="ti ti-map-pin"></i><div><div class="spec-label">Address</div><div class="spec-value" id="spec-addr"></div></div></div>
+        <div class="spec-item"><i class="ti ti-bed"></i><div class="spec-label">Bedrooms</div><div class="spec-value" id="spec-bed"></div></div>
+        <div class="spec-item"><i class="ti ti-bath"></i><div class="spec-label">Bathrooms</div><div class="spec-value" id="spec-bath"></div></div>
+        <div class="spec-item"><i class="ti ti-cash"></i><div class="spec-label">Price</div><div class="spec-value spec-price" id="spec-price"></div></div>
+        <div class="spec-item"><i class="ti ti-home"></i><div class="spec-label">Land Area</div><div class="spec-value" id="spec-area"></div></div>
+      `;
+      document.getElementById('spec-addr').textContent = [prop.address, prop.street, prop.ward_commune, prop.district_county, prop.city].filter(Boolean).join(', ');
+      document.getElementById('spec-bed').textContent = prop.bedrooms || 'N/A';
+      document.getElementById('spec-bath').textContent = prop.bathrooms || 'N/A';
+      document.getElementById('spec-price').textContent = prop.price;
+      document.getElementById('spec-area').textContent = prop.square_meters ? `${prop.square_meters} m²` : 'N/A';
+      
+
+      document.getElementById('viewModal').style.display = 'block'; document.body.style.overflow = 'hidden'; 
+    }
+
+    function openEditModal(event, propId) {
+      event.stopPropagation();
+      const prop = propertiesData.find(p => p.id === propId); if(!prop) return;
+
+      document.getElementById('edit-id').value = prop.id; 
+      document.getElementById('edit-title').value = prop.title;
+      document.getElementById('edit-property-type').value = prop.property_type; 
+      document.getElementById('edit-price').value = prop.price;
+      document.getElementById('edit-bed').value = prop.bedrooms || ''; 
+      document.getElementById('edit-bath').value = prop.bathrooms || '';
+      document.getElementById('edit-sq').value = prop.square_meters || ''; 
+      document.getElementById('edit-address').value = prop.address;
+      document.getElementById('edit-city').value = prop.city; 
+      document.getElementById('edit-district').value = prop.district_county;
+      document.getElementById('edit-ward').value = prop.ward_commune; 
+      document.getElementById('edit-street').value = prop.street || '';
+      document.getElementById('edit-description').value = prop.description;
+
+      document.getElementById('editModal').style.display = 'block'; document.body.style.overflow = 'hidden';
+    }
+
+    document.getElementById('editForm').addEventListener('submit', async (e) => {
+      e.preventDefault(); 
+      const propId = document.getElementById('edit-id').value;
+      const updatedData = {
+        property_type: document.getElementById('edit-property-type').value, title: document.getElementById('edit-title').value, 
+        price: document.getElementById('edit-price').value, bedrooms: document.getElementById('edit-bed').value || null, 
+        bathrooms: document.getElementById('edit-bath').value || null, square_meters: document.getElementById('edit-sq').value || null, 
+        address: document.getElementById('edit-address').value, city: document.getElementById('edit-city').value,
+        district_county: document.getElementById('edit-district').value, ward_commune: document.getElementById('edit-ward').value, 
+        street: document.getElementById('edit-street').value || null, description: document.getElementById('edit-description').value
+      };
+
+      try {
+        const response = await apiFetch(`${API_BASE}/api/properties/${propId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updatedData) });
+        if (response.ok) { alert('Updated!'); closeModals(); loadMyProperties(); } else { alert('Failed.'); }
+      } catch (error) { alert('Error saving.'); }
+    });
+
+    async function deleteProperty(event, propId) {
+      event.stopPropagation();
+      if (!confirm("Delete this property forever?")) return;
+      try {
+        const response = await apiFetch(`${API_BASE}/api/properties/${propId}`, { method: 'DELETE' });
+        if (response.ok) loadMyProperties(); else alert('Failed to delete.');
+      } catch (error) {}
+    }
+
+    function closeModals() { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); document.body.style.overflow = 'auto'; }
+  </script>
+</body>
+</html>

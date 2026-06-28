@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Upload Post — Vinhouse</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="../script/api.js"></script>
+  <style>
+    /* Layout-specific styles for Upload page */
+    .back-link { display: inline-flex; align-items: center; gap: 6px; position: absolute; top: 30px; left: 30px; color: var(--text-secondary); text-decoration: none; font-size: 14px; font-weight: 700; transition: 0.2s; }
+    .back-link:hover { color: var(--text-primary); transform: translateX(-4px); }
+
+    .header { display: flex; align-items: center; gap: 12px; margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; justify-content: center; }
+    .header i { font-size: 32px; color: var(--accent); text-shadow: 0 4px 15px rgba(139, 128, 249, 0.5); }
+    .header h2 { font-size: 26px; font-weight: 800; letter-spacing: 0.5px; }
+
+    .form-row { display: flex; gap: 1.5rem; margin-bottom: 1.5rem; }
+    .field label span { color: #ff6b6b; font-size: 14px; } 
+
+    .field input[type="file"] { padding: 11px 16px; color: var(--text-secondary); cursor: pointer; }
+    .field input[type="file"]::-webkit-file-upload-button { background: rgba(255,255,255,0.1); border: 1px solid var(--border); color: #fff; border-radius: 6px; padding: 6px 12px; margin-right: 12px; cursor: pointer; transition: 0.2s; font-weight: 600; }
+    .field input[type="file"]::-webkit-file-upload-button:hover { background: var(--accent); border-color: var(--accent); }
+
+    /* Custom Dropdown UI */
+    .custom-dropdown { position: relative; width: 100%; }
+    .custom-dropdown.disabled { opacity: 0.4; pointer-events: none; }
+    .dropdown-trigger { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--input-bg); cursor: pointer; color: var(--text-primary); font-size: 15px; transition: 0.3s; font-weight: 500; }
+    .dropdown-trigger:hover, .custom-dropdown.open .dropdown-trigger { border-color: var(--accent); background: rgba(255,255,255,0.15); box-shadow: 0 0 0 4px rgba(139, 128, 249, 0.2); }
+    .dropdown-trigger span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary); }
+    .dropdown-trigger.selected span { color: var(--text-primary); }
+
+    .dropdown-panel { position: absolute; top: 100%; left: 0; right: 0; margin-top: 8px; background: rgba(25, 25, 35, 0.95); backdrop-filter: blur(16px); border: 1px solid var(--border-strong); border-radius: var(--radius-md); box-shadow: 0 15px 40px rgba(0,0,0,0.5); z-index: 100; display: none; flex-direction: column; overflow: hidden; }
+    .custom-dropdown.open .dropdown-panel { display: flex; animation: slideIn 0.2s ease; }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .dropdown-search { padding: 12px; border-bottom: 1px solid var(--border); }
+    .dropdown-search .search-wrap { position: relative; }
+    .dropdown-search i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); font-size: 18px; }
+    .dropdown-search input { width: 100%; padding: 12px 14px 12px 40px; border: 1px solid var(--border); border-radius: 50px; font-size: 14px; outline: none; background: rgba(0,0,0,0.2); color: #fff; }
+    .dropdown-search input:focus { border-color: var(--accent); }
+    
+    .dropdown-options { max-height: 240px; overflow-y: auto; padding: 8px 0; }
+    .dropdown-option { padding: 12px 20px; font-size: 14.5px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: 0.2s; font-weight: 500; }
+    .dropdown-option:hover { background: rgba(139, 128, 249, 0.15); color: var(--accent); padding-left: 24px; }
+    .dropdown-option::after { content: ''; width: 18px; height: 18px; border: 2px solid var(--text-secondary); border-radius: 50%; display: inline-block; transition: 0.2s; box-sizing: border-box; }
+    .dropdown-option.selected { color: var(--accent); }
+    .dropdown-option.selected::after { border-color: var(--accent); background: var(--accent); box-shadow: inset 0 0 0 3px rgba(25, 25, 35, 1); }
+
+    .section-title { font-size: 16px; text-transform: uppercase; font-weight: 800; margin: 2.5rem 0 1.5rem; padding-bottom: 12px; border-bottom: 1px solid var(--border); color: var(--accent); letter-spacing: 1px; }
+
+    .dropdown-options::-webkit-scrollbar { width: 8px; }
+    .dropdown-options::-webkit-scrollbar-track { background: transparent; }
+    .dropdown-options::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 10px; }
+
+    @media (max-width: 650px) { .form-row { flex-direction: column; gap: 1.5rem; } }
+  </style>
+</head>
+<body style="display: flex; align-items: center; justify-content: center; padding: 3rem 1rem;">
+
+  <div class="global-bg"></div>
+  <div class="global-overlay"></div>
+
+  <div class="card card-upload">
+    <a href="index.html" class="back-link"><i class="ti ti-arrow-left"></i> Dashboard</a>
+    
+    <div class="header">
+      <i class="ti ti-cloud-upload"></i>
+      <h2>Upload a New Post</h2>
+    </div>
+
+    <form id="upload-form">
+      <div class="form-row">
+        <div class="field">
+          <label>Listing Type <span>*</span></label>
+          <select id="listing_type" required>
+            <option value="rent">For Rent</option>
+            <option value="sale">For Sale</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Property Type <span>*</span></label>
+          <select id="property_type" required>
+            <option value="house">House</option>
+            <option value="apartment">Apartment</option>
+            <option value="commercial">Commercial</option>
+            <option value="land">Land</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label>Bedrooms</label>
+          <input type="number" id="bedrooms" placeholder="e.g. 3" min="0">
+        </div>
+        <div class="field">
+          <label>Bathrooms</label>
+          <input type="number" id="bathrooms" placeholder="e.g. 2" min="0">
+        </div>
+        <div class="field">
+          <label>Square Meters</label>
+          <input type="number" id="sq_meters" placeholder="e.g. 120" min="0">
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom: 1.5rem;">
+        <label>Property Title <span>*</span></label>
+        <input type="text" id="title" placeholder="e.g. Beautiful 2-Bedroom Apartment downtown" required>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label>Main Property Image</label>
+          <input type="file" id="image" accept="image/*">
+        </div>
+        <div class="field">
+          <label>Additional Images (Up to 10)</label>
+          <input type="file" id="additional_images" accept="image/*" multiple>
+          <div style="font-size: 11px; color: var(--text-secondary); margin-top: 8px; font-weight: 600;">
+            *Hold Ctrl (Windows) or Cmd (Mac) to select multiple files.
+          </div>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom: 1.5rem;">
+        <label>Full Address String <span>*</span></label>
+        <input type="text" id="address" placeholder="e.g. 123 Main Street Building A" required>
+      </div>
+
+      <div class="field" style="margin-bottom: 1.5rem;">
+        <label>Detailed Description <span>*</span></label>
+        <textarea id="description" placeholder="Describe the property's best features, amenities, and nearby attractions..." required></textarea>
+      </div>
+
+      <div class="field" style="margin-bottom: 1.5rem;">
+        <label>Price <span>*</span></label>
+        <input type="text" id="price" placeholder="e.g. $500,000 or 15 million VND" required>
+      </div>
+
+      <h3 class="section-title">Location Selection</h3>
+
+      <div class="form-row">
+        <div class="field">
+          <label>Province / City <span>*</span></label>
+          <div class="custom-dropdown" id="dd-province" data-type="province">
+            <div class="dropdown-trigger"><span>Chọn tỉnh/thành</span> <i class="ti ti-chevron-down"></i></div>
+            <div class="dropdown-panel">
+              <div class="dropdown-search">
+                <div class="search-wrap">
+                  <i class="ti ti-search"></i>
+                  <input type="text" placeholder="Tìm kiếm...">
+                </div>
+              </div>
+              <div class="dropdown-options" id="list-province"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>District / County <span>*</span></label>
+          <div class="custom-dropdown disabled" id="dd-district" data-type="district">
+            <div class="dropdown-trigger"><span>Chọn quận/huyện</span> <i class="ti ti-chevron-down"></i></div>
+            <div class="dropdown-panel">
+              <div class="dropdown-search">
+                <div class="search-wrap">
+                  <i class="ti ti-search"></i>
+                  <input type="text" placeholder="Tìm kiếm...">
+                </div>
+              </div>
+              <div class="dropdown-options" id="list-district"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label>Ward / Commune <span>*</span></label>
+          <div class="custom-dropdown disabled" id="dd-ward" data-type="ward">
+            <div class="dropdown-trigger"><span>Chọn phường/xã</span> <i class="ti ti-chevron-down"></i></div>
+            <div class="dropdown-panel">
+              <div class="dropdown-search">
+                <div class="search-wrap">
+                  <i class="ti ti-search"></i>
+                  <input type="text" placeholder="Tìm kiếm...">
+                </div>
+              </div>
+              <div class="dropdown-options" id="list-ward"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Street</label>
+          <div class="custom-dropdown disabled" id="dd-street" data-type="street">
+            <div class="dropdown-trigger"><span>Chọn đường/phố</span> <i class="ti ti-chevron-down"></i></div>
+            <div class="dropdown-panel">
+              <div class="dropdown-search">
+                <div class="search-wrap">
+                  <i class="ti ti-search"></i>
+                  <input type="text" placeholder="Tìm kiếm...">
+                </div>
+              </div>
+              <div class="dropdown-options" id="list-street"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="btn-primary" onclick="submitPost()">
+        <i class="ti ti-rocket"></i> Publish Listing
+      </button>
+    </form>
+  </div>
+
+  <script>
+    const addressData = { province: null, district: null, ward: null, street: null };
+    const mockStreets = [
+      { code: 'str1', name: 'Phố Láng Hạ' }, { code: 'str2', name: 'Đường Nguyễn Chí Thanh' },
+      { code: 'str3', name: 'Đường Đội Cấn' }, { code: 'str4', name: 'Đường Bưởi' },
+      { code: 'str5', name: 'Đường Huỳnh Thúc Kháng' }, { code: 'str6', name: 'Đường Vũ Thạnh' }
+    ];
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if(!localStorage.getItem('userId')) {
+        alert("You must be signed in to upload a post.");
+        window.location.href = 'login.html';
+      }
+      setupDropdownEvents();
+      fetchProvinces();
+    });
+
+    async function fetchProvinces() {
+      try {
+        const res = await fetch('https://provinces.open-api.vn/api/p/');
+        const data = await res.json();
+        renderOptions('province', data);
+      } catch (err) { console.error("Error fetching provinces:", err); }
+    }
+
+    async function fetchDistricts(provinceCode) {
+      try {
+        const res = await fetch(`https://provinces.open-api.vn/api/p/${provinceCode}?depth=2`);
+        const data = await res.json();
+        renderOptions('district', data.districts);
+        document.getElementById('dd-district').classList.remove('disabled');
+      } catch (err) { console.error("Error fetching districts:", err); }
+    }
+
+    async function fetchWards(districtCode) {
+      try {
+        const res = await fetch(`https://provinces.open-api.vn/api/d/${districtCode}?depth=2`);
+        const data = await res.json();
+        renderOptions('ward', data.wards);
+        document.getElementById('dd-ward').classList.remove('disabled');
+      } catch (err) { console.error("Error fetching wards:", err); }
+    }
+
+    function setupDropdownEvents() {
+      document.querySelectorAll('.dropdown-trigger').forEach(trigger => {
+        trigger.addEventListener('click', (e) => {
+          const dropdown = trigger.closest('.custom-dropdown');
+          if (dropdown.classList.contains('disabled')) return;
+          const isOpen = dropdown.classList.contains('open');
+          document.querySelectorAll('.custom-dropdown').forEach(d => d.classList.remove('open'));
+          if (!isOpen) {
+            dropdown.classList.add('open');
+            dropdown.querySelector('.dropdown-search input').focus();
+          }
+        });
+      });
+
+      document.querySelectorAll('.dropdown-search input').forEach(input => {
+        input.addEventListener('input', (e) => {
+          const filter = e.target.value.toLowerCase();
+          const options = e.target.closest('.dropdown-panel').querySelectorAll('.dropdown-option');
+          options.forEach(opt => {
+            const text = opt.textContent.toLowerCase();
+            opt.style.display = text.includes(filter) ? 'flex' : 'none';
+          });
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.custom-dropdown')) {
+          document.querySelectorAll('.custom-dropdown').forEach(d => d.classList.remove('open'));
+        }
+      });
+    }
+
+    function renderOptions(type, dataArray) {
+      const listElement = document.getElementById(`list-${type}`);
+      listElement.innerHTML = '';
+      
+      dataArray.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'dropdown-option';
+        div.textContent = item.name;
+        div.addEventListener('click', () => selectOption(type, item.code, item.name, div));
+        listElement.appendChild(div);
+      });
+    }
+
+    function selectOption(type, code, name, optionElement) {
+      const dropdown = document.getElementById(`dd-${type}`);
+      const triggerSpan = dropdown.querySelector('.dropdown-trigger span');
+      
+      dropdown.querySelectorAll('.dropdown-option').forEach(opt => opt.classList.remove('selected'));
+      optionElement.classList.add('selected');
+      triggerSpan.textContent = name;
+      triggerSpan.style.color = 'var(--text-primary)';
+      dropdown.classList.remove('open');
+      dropdown.querySelector('.dropdown-search input').value = '';
+      dropdown.querySelectorAll('.dropdown-option').forEach(opt => opt.style.display = 'flex');
+
+      addressData[type] = name;
+
+      if (type === 'province') {
+        resetDropdown('district', 'Chọn quận/huyện');
+        resetDropdown('ward', 'Chọn phường/xã');
+        resetDropdown('street', 'Chọn đường/phố');
+        fetchDistricts(code);
+      } else if (type === 'district') {
+        resetDropdown('ward', 'Chọn phường/xã');
+        resetDropdown('street', 'Chọn đường/phố');
+        fetchWards(code);
+      } else if (type === 'ward') {
+        resetDropdown('street', 'Chọn đường/phố');
+        renderOptions('street', mockStreets);
+        document.getElementById('dd-street').classList.remove('disabled');
+      }
+    }
+
+    function resetDropdown(type, placeholder) {
+      const dropdown = document.getElementById(`dd-${type}`);
+      dropdown.classList.add('disabled');
+      dropdown.querySelector('.dropdown-trigger span').textContent = placeholder;
+      dropdown.querySelector('.dropdown-trigger span').style.color = 'var(--text-secondary)';
+      document.getElementById(`list-${type}`).innerHTML = '';
+      addressData[type] = null;
+    }
+
+    async function submitPost() {
+      const title = document.getElementById('title').value;
+      const price = document.getElementById('price').value;
+      const address = document.getElementById('address').value;
+
+      if(!title || !price || !address || !addressData.province || !addressData.district || !addressData.ward) {
+        alert("Please fill in all required fields (marked with *).");
+        return;
+      }
+
+      const additionalFiles = document.getElementById('additional_images').files;
+      if (additionalFiles.length > 10) {
+        alert("You can only upload a maximum of 10 additional images.");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('owner_id', localStorage.getItem('userId'));
+      formData.append('listing_type', document.getElementById('listing_type').value);
+      formData.append('property_type', document.getElementById('property_type').value);
+      formData.append('title', title);
+      formData.append('description', document.getElementById('description').value);
+      formData.append('price', price);
+      formData.append('address', address);
+      formData.append('city', addressData.province);
+      formData.append('district_county', addressData.district);
+      formData.append('ward_commune', addressData.ward);
+      
+      if(addressData.street) formData.append('street', addressData.street);
+      if(document.getElementById('bedrooms').value) formData.append('bedrooms', document.getElementById('bedrooms').value);
+      if(document.getElementById('bathrooms').value) formData.append('bathrooms', document.getElementById('bathrooms').value);
+      if(document.getElementById('sq_meters').value) formData.append('square_meters', document.getElementById('sq_meters').value);
+
+      const mainImageFile = document.getElementById('image').files[0];
+      if (mainImageFile) formData.append('image', mainImageFile);
+
+      for (let i = 0; i < additionalFiles.length; i++) {
+        formData.append('additional_images', additionalFiles[i]);
+      }
+
+      const submitBtn = document.querySelector('.btn-primary');
+      const originalText = submitBtn.innerHTML;
+      submitBtn.innerHTML = '<i class="ti ti-loader ti-spin"></i> Uploading...';
+      submitBtn.disabled = true;
+
+      try {
+        const response = await apiFetch(`${API_BASE}/api/properties`, {
+          method: 'POST',
+          body: formData 
+        });
+
+        if (!response.ok) throw new Error('Failed to upload');
+
+        alert('Success! Your listing and images have been submitted and are pending Admin approval.');
+        window.location.href = 'index.html';
+
+      } catch (error) {
+        console.error("Upload error:", error);
+        alert('Could not upload post. Ensure your backend is running and you are logged in.');
+        submitBtn.innerHTML = originalText;
+        submitBtn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>

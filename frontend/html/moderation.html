@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard — Vinhouse</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="../script/api.js"></script>
+  <script src="../script/ui.js"></script>
+  <style>
+    .dashboard-container { max-width: 1100px; margin: 0 auto; width: 100%; }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; }
+    .header h1 { font-size: 28px; font-weight: 800; display: flex; align-items: center; gap: 12px; color: var(--accent); }
+    .btn-back { text-decoration: none; color: var(--text-secondary); font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; transition: 0.2s; }
+    .btn-back:hover { color: var(--text-primary); transform: translateX(-4px); }
+  </style>
+</head>
+<body style="padding: 2rem 1.5rem;">
+
+  <div class="global-bg"></div>
+  <div class="global-overlay"></div>
+
+  <div class="dashboard-container">
+    <div class="header">
+      <h1><i class="ti ti-dashboard"></i> Admin Dashboard</h1>
+      <a href="index.html" class="btn-back"><i class="ti ti-arrow-left"></i> Back to Home</a>
+    </div>
+
+    <div id="metrics-container" class="metrics-grid"></div>
+
+    <h2 style="margin-bottom: 1.5rem; font-size: 20px;">Pending Approvals</h2>
+    
+    <div id="moderation-container"></div>
+  </div>
+
+  <script>
+    const API_BASE = window.API_BASE || 'http://localhost:3000';
+    let globalProperties = [];
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (localStorage.getItem('userRole') !== 'admin') { 
+          alert("Access Denied."); 
+          window.location.href = 'index.html'; 
+          return; 
+      }
+      loadAdminDashboard();
+    });
+
+    function showAdminSkeletons() {
+        // Show Metrics Skeletons
+        document.getElementById('metrics-container').innerHTML = Array(3).fill(`
+            <div class="metric-card">
+                <div class="skeleton" style="width:56px; height:56px; border-radius:14px;"></div>
+                <div class="metric-data" style="width:100%;">
+                    <div class="skeleton skeleton-text short"></div>
+                    <div class="skeleton skeleton-text" style="height:28px; width:40%; margin-top:4px;"></div>
+                </div>
+            </div>
+        `).join('');
+
+        // Show Row Skeletons
+        document.getElementById('moderation-container').innerHTML = Array(3).fill(`
+            <div class="skeleton-row">
+                <div class="skeleton skeleton-img"></div>
+                <div class="content">
+                    <div class="skeleton skeleton-text medium"></div>
+                    <div class="skeleton skeleton-text short"></div>
+                    <div class="skeleton skeleton-text medium" style="margin-top:auto;"></div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function loadAdminDashboard() {
+      showAdminSkeletons();
+
+      try {
+        // Fetch metrics and pending list concurrently
+        const [metricsRes, propsRes] = await Promise.all([
+            apiFetch(`${API_BASE}/api/admin/metrics`),
+            apiFetch(`${API_BASE}/api/properties/pending`)
+        ]);
+
+        if (!metricsRes.ok || !propsRes.ok) throw new Error("Fetch failed");
+
+        const metricsData = await metricsRes.json();
+        globalProperties = await propsRes.json(); 
+
+        renderMetrics(metricsData);
+        renderPendingProperties(globalProperties);
+
+      } catch (error) { 
+          document.getElementById('moderation-container').innerHTML = `<div class="empty-state"><h3>Connection Error</h3></div>`; 
+      }
+    }
+
+    function renderMetrics(data) {
+        document.getElementById('metrics-container').innerHTML = `
+            <div class="metric-card">
+                <div class="metric-icon users"><i class="ti ti-users"></i></div>
+                <div class="metric-data">
+                    <span class="metric-label">Total Users</span>
+                    <span class="metric-value">${data.user_count}</span>
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-icon listings"><i class="ti ti-building-community"></i></div>
+                <div class="metric-data">
+                    <span class="metric-label">Total Listings</span>
+                    <span class="metric-value">${data.total_listings}</span>
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-icon pending"><i class="ti ti-clock-pause"></i></div>
+                <div class="metric-data">
+                    <span class="metric-label">Pending Review</span>
+                    <span class="metric-value">${data.pending_count}</span>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderPendingProperties(properties) {
+        const container = document.getElementById('moderation-container');
+        if (properties.length === 0) {
+            return container.innerHTML = `<div class="empty-state"><h3>Inbox Zero!</h3><p>No pending properties to review.</p></div>`;
+        }
+
+        container.innerHTML = ''; 
+        properties.forEach(prop => {
+          const card = document.createElement('div'); 
+          card.className = 'post-card'; 
+          // ... (Rest of your existing post-card innerHTML generation here)
+          card.innerHTML = `
+            <img class="card-thumbnail" alt="Thumbnail">
+            <div class="card-content">
+              <div>
+                <div class="post-header"><div class="post-title"></div><div class="post-price"></div></div>
+                <div class="post-meta"><span><i class="ti ti-map-pin"></i> <span class="loc-str"></span></span></div>
+              </div>
+              <div class="actions">
+                <button class="btn btn-reject"><i class="ti ti-x"></i> Reject</button>
+                <button class="btn btn-approve"><i class="ti ti-check"></i> Approve</button>
+              </div>
+            </div>
+          `;
+          
+          card.querySelector('.card-thumbnail').src = prop.main_image ? `${API_BASE}${prop.main_image}` : 'https://placehold.co/600x400';
+          card.querySelector('.post-title').textContent = prop.title;
+          card.querySelector('.post-price').textContent = prop.price;
+          card.querySelector('.loc-str').textContent = [prop.ward_commune, prop.district_county, prop.city].filter(Boolean).join(', ');
+          
+          card.querySelector('.btn-reject').onclick = (e) => updateStatus(e, prop.id, 'rejected');
+          card.querySelector('.btn-approve').onclick = (e) => updateStatus(e, prop.id, 'approved');
+
+          container.appendChild(card);
+        });
+    }
+
+    async function updateStatus(event, id, newStatus) {
+      event.stopPropagation(); 
+      if(!confirm(`Mark this property as ${newStatus.toUpperCase()}?`)) return;
+      try {
+        const response = await apiFetch(`${API_BASE}/api/properties/${id}/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: newStatus }) });
+        if (response.ok) loadAdminDashboard(); else alert('Failed to update property status.');
+      } catch (error) {}
+    }
+  </script>
+</body>
+</html>

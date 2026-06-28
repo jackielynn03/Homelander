@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexus Portal — Create Account</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="../script/api.js"></script>
+  <style>
+    /* Layout-specific styles for Auth cards */
+    .brand { background: rgba(0, 0, 0, 0.25); padding: 2rem 2rem 1.75rem; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--border); }
+    .brand-icon { width: 42px; height: 42px; background: linear-gradient(135deg, var(--accent), #534AB7); border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 4px 15px rgba(139, 128, 249, 0.4); }
+    .brand-icon i { color: #fff; font-size: 22px; }
+    .brand-name { color: #fff; font-size: 19px; font-weight: 700; letter-spacing: 0.5px; }
+    .brand-sub { color: var(--text-tertiary); font-size: 13px; margin-top: 2px; }
+
+    .tabs { display: flex; background: rgba(0, 0, 0, 0.1); border-bottom: 1px solid var(--border); }
+    .tab { flex: 1; padding: 14px; font-size: 14px; font-weight: 600; color: var(--text-secondary); cursor: pointer; text-align: center; border: none; background: none; border-bottom: 2px solid transparent; transition: all 0.2s ease; text-decoration: none; }
+    .tab.active { color: var(--accent); border-bottom: 2px solid var(--accent); background: rgba(255, 255, 255, 0.03); }
+    .tab:hover:not(.active) { color: var(--text-primary); background: rgba(255, 255, 255, 0.05); }
+
+    .form-body { padding: 2rem; }
+    .form-title { font-size: 20px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
+    .form-sub { font-size: 14px; color: var(--text-secondary); margin-bottom: 1.75rem; }
+
+    .input-wrap { position: relative; }
+    .input-wrap input { padding-right: 44px; }
+    .toggle-pw { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-tertiary); padding: 0; display: flex; align-items: center; transition: color 0.2s; }
+    .toggle-pw:hover { color: var(--text-primary); }
+
+    .divider { display: flex; align-items: center; gap: 12px; margin: 1.5rem 0 1rem; }
+    .divider span { font-size: 12px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 1px; }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .switch-link { text-align: center; font-size: 14px; color: var(--text-secondary); }
+    .switch-link a { color: var(--accent); text-decoration: none; font-weight: 600; transition: 0.2s; }
+    .switch-link a:hover { color: var(--accent-hover); text-decoration: underline; }
+
+    .error-msg { font-size: 12px; color: var(--text-danger); margin-top: 6px; display: none; align-items: center; gap: 4px; }
+    .field.error input { border-color: var(--border-danger); background: rgba(226, 75, 74, 0.05); }
+    .field.error .error-msg { display: flex; }
+
+    .strength-bar { display: flex; gap: 6px; margin-top: 8px; }
+    .strength-seg { flex: 1; height: 4px; border-radius: 2px; background: var(--border-strong); transition: background 0.3s; }
+    .strength-label { font-size: 12px; color: var(--text-tertiary); margin-top: 4px; font-weight: 500; }
+    .str-weak .strength-seg:nth-child(1) { background: #e24b4a; }
+    .str-fair .strength-seg:nth-child(1), .str-fair .strength-seg:nth-child(2) { background: #EF9F27; }
+    .str-good .strength-seg:nth-child(1), .str-good .strength-seg:nth-child(2), .str-good .strength-seg:nth-child(3) { background: #10b981; }
+    .str-strong .strength-seg { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.5); }
+
+    .success-msg { display: none; text-align: center; padding: 2rem 0; }
+    .success-icon { width: 64px; height: 64px; background: var(--success-bg); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; border: 1px solid rgba(93, 202, 165, 0.3); }
+    .success-icon i { color: var(--success-text); font-size: 32px; }
+    .success-title { font-size: 20px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+    .success-sub { font-size: 14px; color: var(--text-secondary); line-height: 1.5; }
+  </style>
+</head>
+<body style="display: flex; align-items: center; justify-content: center; padding: 2rem 1rem;">
+
+  <div class="global-bg"></div>
+  <div class="global-overlay"></div>
+
+  <div class="card card-auth">
+    <div class="brand">
+      <div class="brand-icon"><i class="ti ti-shield-lock"></i></div>
+      <div>
+        <div class="brand-name">Nexus Portal</div>
+        <div class="brand-sub">Secure access management</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <a href="login.html" class="tab">Sign in</a>
+      <a href="register.html" class="tab active">Create account</a>
+    </div>
+
+    <div class="form-body">
+      <div id="reg-form">
+        <div class="form-title">Create account</div>
+        <div class="form-sub">Fill in your details to get started.</div>
+
+        <div class="field" id="f-reg-user">
+          <label>Username</label>
+          <input type="text" id="reg-user" placeholder="Choose a username" />
+          <div class="error-msg"><i class="ti ti-alert-circle"></i> Username is required.</div>
+        </div>
+
+        <div class="field" id="f-reg-email">
+          <label>Email address</label>
+          <input type="email" id="reg-email" placeholder="you@example.com" />
+          <div class="error-msg"><i class="ti ti-alert-circle"></i> Please enter a valid email.</div>
+        </div>
+
+        <div class="field" id="f-reg-phone">
+          <label>Phone Number</label>
+          <input type="tel" id="reg-phone" placeholder="Enter contact number" />
+          <div class="error-msg"><i class="ti ti-alert-circle"></i> Phone number is required.</div>
+        </div>
+
+        <div class="field" id="f-reg-pw">
+          <label>Password</label>
+          <div class="input-wrap">
+            <input type="password" id="reg-pw" placeholder="At least 8 characters" oninput="checkStrength(this.value)" />
+            <button class="toggle-pw" onclick="togglePw('reg-pw', this)"><i class="ti ti-eye"></i></button>
+          </div>
+          <div class="strength-bar" id="strength-bar">
+            <div class="strength-seg"></div><div class="strength-seg"></div><div class="strength-seg"></div><div class="strength-seg"></div>
+          </div>
+          <div class="strength-label" id="strength-label"></div>
+          <div class="error-msg"><i class="ti ti-alert-circle"></i> Password must be at least 8 characters.</div>
+        </div>
+
+        <div class="field" id="f-reg-confirm">
+          <label>Confirm password</label>
+          <div class="input-wrap">
+            <input type="password" id="reg-confirm" placeholder="Repeat your password" />
+            <button class="toggle-pw" onclick="togglePw('reg-confirm', this)"><i class="ti ti-eye"></i></button>
+          </div>
+          <div class="error-msg"><i class="ti ti-alert-circle"></i> Passwords don't match.</div>
+        </div>
+
+        <button class="btn-primary" id="reg-btn" onclick="handleRegister()">
+          Create account <i class="ti ti-arrow-right"></i>
+        </button>
+
+        <div class="divider"><span>already registered?</span></div>
+        <div class="switch-link"><a href="login.html">Sign in instead</a></div>
+      </div>
+
+      <div class="success-msg" id="reg-success">
+        <div class="success-icon"><i class="ti ti-check"></i></div>
+        <div class="success-title">Account created!</div>
+        <div class="success-sub" id="reg-success-name"></div>
+        <button class="btn-primary" style="margin-top: 1.5rem;" onclick="window.location.href='login.html'">
+          Go to sign in <i class="ti ti-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function setError(fieldId, hasError) {
+      const el = document.getElementById(fieldId);
+      if (el) el.classList.toggle('error', hasError);
+    }
+
+    function togglePw(id, btn) {
+      const inp = document.getElementById(id);
+      const showing = inp.type === 'text';
+      inp.type = showing ? 'password' : 'text';
+      btn.querySelector('i').className = showing ? 'ti ti-eye' : 'ti ti-eye-off';
+    }
+
+    function checkStrength(val) {
+      const bar = document.getElementById('strength-bar');
+      const label = document.getElementById('strength-label');
+      if(!bar || !label) return;
+      bar.className = 'strength-bar';
+      if(!val) { label.textContent = ''; return; }
+      if(val.length < 5) { bar.classList.add('str-weak'); label.textContent = 'Weak'; }
+      else if(val.length < 8) { bar.classList.add('str-fair'); label.textContent = 'Fair'; }
+      else { bar.classList.add('str-good'); label.textContent = 'Good'; }
+    }
+
+    async function handleRegister() {
+      const user = document.getElementById('reg-user').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const phone = document.getElementById('reg-phone').value.trim();
+      const pw = document.getElementById('reg-pw').value;
+      const confirm = document.getElementById('reg-confirm').value;
+      const btn = document.getElementById('reg-btn');
+
+      let valid = true;
+      setError('f-reg-user', !user); if(!user) valid = false;
+      setError('f-reg-email', !email || !email.includes('@')); if(!email || !email.includes('@')) valid = false;
+      setError('f-reg-phone', !phone); if(!phone) valid = false;
+      setError('f-reg-pw', pw.length < 8); if(pw.length < 8) valid = false;
+      setError('f-reg-confirm', pw !== confirm || !confirm); if(pw !== confirm || !confirm) valid = false;
+
+      if(!valid) return;
+
+      btn.innerHTML = '<i class="ti ti-loader ti-spin"></i> Creating...';
+      btn.disabled = true;
+
+      try {
+        const response = await fetch(`${API_BASE}/api/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: user, email, phone_number: phone, password: pw })
+        });
+        
+        const data = await response.json();
+        
+        if(!response.ok) {
+          alert('Registration failed: ' + (data.error || 'Unknown error'));
+          btn.innerHTML = 'Create account <i class="ti ti-arrow-right"></i>';
+          btn.disabled = false;
+          return;
+        }
+
+        document.getElementById('reg-form').style.display = 'none';
+        document.getElementById('reg-success').style.display = 'block';
+        document.getElementById('reg-success-name').textContent = `Welcome, ${user}! You can now sign in.`;
+      } catch (error) {
+        console.error(error);
+        alert('Server error.');
+        btn.innerHTML = 'Create account <i class="ti ti-arrow-right"></i>';
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>

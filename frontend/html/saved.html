@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Saved Posts — Vinhouse</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="../script/api.js"></script>
+  <script src="../script/ui.js"></script>
+  <style>
+    /* Layout-specific styles for Saved page */
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2.5rem; border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; position: relative; z-index: 1; }
+    .header h1 { font-size: 28px; font-weight: 800; display: flex; align-items: center; gap: 12px; color: var(--accent); text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+    .btn-back { text-decoration: none; color: var(--text-secondary); font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; transition: 0.2s; }
+    .btn-back:hover { color: var(--text-primary); transform: translateX(-4px); }
+  </style>
+</head>
+<body style="padding: 2rem 1rem; max-width: 1200px; margin: 0 auto;">
+  <div class="global-bg"></div>
+  <div class="global-overlay"></div>
+
+  <div class="header">
+    <h1><i class="ti ti-bookmark-filled"></i> Saved Properties</h1>
+    <a href="index.html" class="btn-back"><i class="ti ti-arrow-left"></i> Back to Dashboard</a>
+  </div>
+
+  <div class="listings-grid" id="saved-container">
+    <div class="empty-state"><i class="ti ti-loader ti-spin"></i><p>Loading your saved properties...</p></div>
+  </div>
+
+  <div id="propertyModal" class="modal">
+    <div class="modal-content">
+      <button class="modal-close-btn" onclick="closePropertyModal()"><i class="ti ti-x"></i></button>
+      <h2 id="modal-title" class="modal-title"></h2>
+      <div id="modal-main-image" class="modal-main-image"></div>
+      <div id="modal-additional-images" class="modal-gallery"></div>
+      <div class="modal-section"><h3>Description</h3><p id="modal-description"></p></div>
+      <div class="property-specs" id="modal-specs"></div>
+    </div>
+  </div>
+
+  <div id="lightbox" onclick="closeLightbox()"><button class="lightbox-close">&times;</button><img id="lightbox-img" src=""></div>
+
+  <script>
+    const userId = localStorage.getItem('userId');
+    let globalProperties = [];
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!userId) { window.location.href = 'login.html'; return; }
+      loadSavedProperties();
+    });
+
+    async function loadSavedProperties() {
+      const container = document.getElementById('saved-container');
+      try {
+        const response = await apiFetch(`${API_BASE}/api/saved/${userId}`);
+        if (!response.ok) return;
+
+        globalProperties = await response.json();
+        if (globalProperties.length === 0) return container.innerHTML = `<div class="empty-state"><i class="ti ti-bookmark-off"></i><p>You haven't saved any properties yet.</p></div>`;
+
+        container.innerHTML = ''; 
+        globalProperties.forEach(prop => {
+          const card = document.createElement('div'); card.className = 'listing-card'; card.id = `card-${prop.id}`; card.onclick = () => openPropertyModal(prop.id);
+          card.innerHTML = `
+            <img class="listing-card-img" alt="Property Image">
+            <div class="listing-card-body">
+              <div class="listing-card-title"></div>
+              <div class="listing-card-row"><i class="ti ti-map-pin"></i><span class="loc-details"></span></div>
+              <div class="listing-card-row"><i class="ti ti-cash"></i><span class="price-val" style="color:#10b981; font-weight:800;"></span></div>
+              <button class="bookmark-btn" title="Unsave"><i class="ti ti-bookmark-filled"></i></button>
+            </div>
+          `;
+          card.querySelector('.listing-card-img').src = prop.main_image ? `${API_BASE}${prop.main_image}` : 'https://placehold.co/600x400';
+          card.querySelector('.listing-card-title').textContent = prop.title;
+          card.querySelector('.loc-details').textContent = [prop.ward_commune, prop.district_county, prop.city].filter(Boolean).join(', ');
+          card.querySelector('.price-val').textContent = prop.price;
+          card.querySelector('.bookmark-btn').onclick = (e) => unsaveProperty(e, prop.id);
+          container.appendChild(card);
+        });
+      } catch (error) { container.innerHTML = '<div class="empty-state">Error connecting to server.</div>'; }
+    }
+
+    async function unsaveProperty(event, propertyId) {
+      event.stopPropagation();
+      try {
+        await apiFetch(`${API_BASE}/api/saved`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: userId, property_id: propertyId }) });
+        document.getElementById(`card-${propertyId}`).remove();
+        if (document.querySelectorAll('.listing-card').length === 0) document.getElementById('saved-container').innerHTML = `<div class="empty-state"><i class="ti ti-bookmark-off"></i><p>You haven't saved any properties yet.</p></div>`;
+      } catch (e) {}
+    }
+
+    function openPropertyModal(id) {
+      const prop = globalProperties.find(p => p.id === id); if(!prop) return;
+      document.getElementById('modal-title').textContent = prop.title;
+      
+      const mainImgSrc = prop.main_image ? `${API_BASE}${prop.main_image}` : 'https://placehold.co/800x400?text=No+Image';
+      const mainImgContainer = document.getElementById('modal-main-image'); mainImgContainer.innerHTML = '';
+      const mImgEl = document.createElement('img'); mImgEl.src = mainImgSrc; mImgEl.onclick = () => openLightbox(mainImgSrc); mainImgContainer.appendChild(mImgEl);
+
+      const galleryContainer = document.getElementById('modal-additional-images'); galleryContainer.innerHTML = '';
+      if(prop.additional_images) {
+        try { JSON.parse(prop.additional_images).forEach(img => { 
+          const imgSrc = `${API_BASE}${img}`; const gImgEl = document.createElement('img'); gImgEl.src = imgSrc; gImgEl.onclick = () => openLightbox(imgSrc); galleryContainer.appendChild(gImgEl);
+        }); } catch(e) {}
+      }
+      
+      document.getElementById('modal-description').textContent = prop.description || 'No description provided.';
+      document.getElementById('modal-specs').innerHTML = `
+        <div class="spec-item spec-address"><i class="ti ti-map-pin"></i><div><div class="spec-label">Address</div><div class="spec-value" id="spec-addr"></div></div></div>
+        <div class="spec-item"><i class="ti ti-bed"></i><div class="spec-label">Bedrooms</div><div class="spec-value" id="spec-bed"></div></div>
+        <div class="spec-item"><i class="ti ti-bath"></i><div class="spec-label">Bathrooms</div><div class="spec-value" id="spec-bath"></div></div>
+        <div class="spec-item"><i class="ti ti-cash"></i><div class="spec-label">Price</div><div class="spec-value spec-price" id="spec-price"></div></div>
+        <div class="spec-item"><i class="ti ti-home"></i><div class="spec-label">Land Area</div><div class="spec-value" id="spec-area"></div></div>
+        <div class="spec-item"><i class="ti ti-phone"></i><div class="spec-label">Contact</div><div class="spec-value" id="spec-phone"></div></div>
+      `;
+      document.getElementById('spec-addr').textContent = [prop.address, prop.street, prop.ward_commune, prop.district_county, prop.city].filter(Boolean).join(', ');
+      document.getElementById('spec-bed').textContent = prop.bedrooms || 'N/A';
+      document.getElementById('spec-bath').textContent = prop.bathrooms || 'N/A';
+      document.getElementById('spec-price').textContent = prop.price;
+      document.getElementById('spec-area').textContent = prop.square_meters ? `${prop.square_meters} m²` : 'N/A';
+      document.getElementById('spec-phone').textContent = prop.phone_number || 'N/A';
+
+      document.getElementById('propertyModal').style.display = 'block'; document.body.style.overflow = 'hidden'; 
+    }
+    function closePropertyModal() { document.getElementById('propertyModal').style.display = 'none'; document.body.style.overflow = 'auto'; }
+  </script>
+</body>
+</html>

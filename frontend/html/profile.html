@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile — Vinhouse</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="../script/api.js"></script>
+  <script src="../script/ui.js"></script>
+  <style>
+    /* Layout-specific styles for Profile page */
+    .header { text-align: center; margin-bottom: 2.5rem; }
+    
+    .avatar-wrapper { position: relative; width: 140px; height: 140px; margin: 0 auto 1.5rem; border-radius: 50%; cursor: pointer; border: 4px solid rgba(255,255,255,0.1); box-shadow: 0 12px 32px rgba(139, 128, 249, 0.3); overflow: hidden; transition: 0.3s; }
+    .avatar-wrapper:hover { transform: scale(1.05); border-color: var(--accent); }
+    .avatar-wrapper img { width: 100%; height: 100%; object-fit: cover; }
+    .avatar-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; opacity: 0; transition: 0.3s; color: #fff; font-size: 32px; backdrop-filter: blur(4px); }
+    .avatar-wrapper:hover .avatar-overlay { opacity: 1; }
+    
+    .header h2 { font-size: 26px; font-weight: 800; margin-bottom: 6px; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+    .role-badge { display: inline-block; background: rgba(139, 128, 249, 0.2); border: 1px solid var(--accent); color: var(--accent); font-size: 11px; font-weight: 800; text-transform: uppercase; padding: 4px 12px; border-radius: 20px; letter-spacing: 1px; }
+    
+    .input-wrapper { position: relative; display: flex; align-items: center; }
+    .input-wrapper i { position: absolute; left: 16px; color: var(--text-secondary); font-size: 20px; transition: 0.3s; }
+    .field input { padding-left: 46px; }
+    .field input:focus + i, .input-wrapper:focus-within i { color: var(--accent); }
+    
+    .field input[readonly] { border-color: transparent; background: rgba(0,0,0,0.2); padding-left: 50px; box-shadow: none; pointer-events: none; }
+    .field input[readonly] ~ i { color: var(--accent); }
+    
+    .btn-container { display: flex; gap: 12px; margin-top: 2.5rem; }
+    .btn-outline { background: rgba(255,255,255,0.1); color: var(--text-primary); border: 1px solid var(--border); }
+    .btn-outline:hover { background: rgba(255,255,255,0.15); border-color: var(--text-primary); }
+  </style>
+</head>
+<body style="display: flex; align-items: center; justify-content: center; padding: 2rem;">
+  <div class="global-bg"></div>
+  <div class="global-overlay"></div>
+
+  <div class="card card-profile">
+    <a href="index.html" class="back-link"><i class="ti ti-arrow-left"></i> Home</a>
+    <div class="header">
+      <div class="avatar-wrapper" onclick="document.getElementById('avatar-upload').click()">
+        <img src="" alt="Profile" id="avatar-img">
+        <div class="avatar-overlay" id="avatar-overlay"><i class="ti ti-camera" id="camera-icon"></i></div>
+      </div>
+      <input type="file" id="avatar-upload" accept="image/*" style="display: none;" onchange="uploadAvatar(this)">
+      <h2 id="display-name">Loading...</h2>
+      <span class="role-badge" id="display-role">...</span>
+    </div>
+
+    <form id="profile-form">
+      <div class="field">
+        <label>Username</label>
+        <div class="input-wrapper">
+          <input type="text" id="prof-username" readonly>
+          <i class="ti ti-user"></i>
+        </div>
+      </div>
+      <div class="field">
+        <label>Email Address</label>
+        <div class="input-wrapper">
+          <input type="email" id="prof-email" readonly>
+          <i class="ti ti-mail"></i>
+        </div>
+      </div>
+      <div class="field">
+        <label>Phone Number</label>
+        <div class="input-wrapper">
+          <input type="tel" id="prof-phone" readonly>
+          <i class="ti ti-phone"></i>
+        </div>
+      </div>
+      <div class="btn-container">
+        <button type="button" class="btn-primary btn-outline" id="edit-btn" onclick="toggleEditMode()"><i class="ti ti-edit"></i> Edit Profile</button>
+        <button type="button" class="btn-primary" id="save-btn" onclick="saveProfile()" style="display: none;"><i class="ti ti-device-floppy"></i> Save Changes</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    let isEditing = false; 
+    const currentUserId = localStorage.getItem('userId');
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!currentUserId) { window.location.href = 'login.html'; return; }
+      try {
+        const response = await apiFetch(`${API_BASE}/api/users/${currentUserId}`);
+        if (!response.ok) return;
+
+        const userData = await response.json();
+        document.getElementById('prof-username').value = userData.username;
+        document.getElementById('prof-email').value = userData.email;
+        document.getElementById('prof-phone').value = userData.phone_number;
+        
+        document.getElementById('display-name').textContent = userData.username;
+        document.getElementById('display-role').textContent = userData.role || 'User';
+        
+        document.getElementById('avatar-img').src = userData.avatar ? `${API_BASE}${userData.avatar}` : `https://ui-avatars.com/api/?name=${userData.username}&background=8b80f9&color=fff`;
+      } catch (error) { console.error("Error loading profile:", error); }
+    });
+
+    async function uploadAvatar(input) {
+      const file = input.files[0]; if (!file) return;
+      const formData = new FormData(); formData.append('avatar', file);
+      try {
+        const res = await apiFetch(`${API_BASE}/api/users/${currentUserId}/avatar`, { method: 'POST', body: formData });
+        const data = await res.json();
+        if (res.ok) document.getElementById('avatar-img').src = `${API_BASE}${data.avatar}`;
+        else alert(data.error || 'Upload failed.');
+      } catch (err) { alert('Upload failed. Ensure the server is running.'); }
+    }
+
+    function toggleEditMode() {
+      isEditing = true;
+      document.querySelectorAll('#profile-form input').forEach(i => i.removeAttribute('readonly'));
+      document.getElementById('edit-btn').style.display = 'none'; 
+      document.getElementById('save-btn').style.display = 'flex';
+      document.getElementById('prof-username').focus();
+    }
+
+    async function saveProfile() {
+      const payload = { 
+          username: document.getElementById('prof-username').value, 
+          email: document.getElementById('prof-email').value, 
+          phone_number: document.getElementById('prof-phone').value 
+      };
+      
+      try {
+        const response = await apiFetch(`${API_BASE}/api/users/${currentUserId}`, { 
+          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) 
+        });
+        
+        if (!response.ok) throw new Error();
+        
+        document.getElementById('display-name').textContent = payload.username;
+        document.querySelectorAll('#profile-form input').forEach(i => i.setAttribute('readonly', true));
+        document.getElementById('edit-btn').style.display = 'flex'; 
+        document.getElementById('save-btn').style.display = 'none';
+        
+      } catch (e) { alert('Failed to save profile changes.'); }
+    }
+  </script>
+</body>
+</html>
